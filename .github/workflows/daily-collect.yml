@@ -1,0 +1,68 @@
+name: Daily Collect
+
+on:
+  schedule:
+    # KST 09:00 = UTC 00:00, every day
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Override target date (YYYY-MM-DD). Leave empty for yesterday."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run collector
+        env:
+          ANTHROPIC_ADMIN_KEY: ${{ secrets.ANTHROPIC_ADMIN_KEY }}
+          INPUT_DATE: ${{ github.event.inputs.date }}
+        run: |
+          if [ -n "$INPUT_DATE" ]; then
+            echo "Collecting for explicit date: $INPUT_DATE"
+            npx ts-node scripts/collect.ts --date "$INPUT_DATE"
+          else
+            echo "Collecting for yesterday (default)"
+            npx ts-node scripts/collect.ts
+          fi
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "$(git status --porcelain docs/data/)" ]; then
+            git add docs/data/
+            COMMIT_DATE="$(date -u +"%Y-%m-%d")"
+            git commit -m "chore(data): daily collect for ${COMMIT_DATE}
+
+          Automated by .github/workflows/daily-collect.yml"
+            git push
+            echo "변경사항 push 완료"
+          else
+            echo "변경사항 없음 — commit skip"
+          fi

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Claude Code 팀 사용량 대시보드</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <h1>Claude Code 팀 사용량</h1>
+      </div>
+      <div class="controls">
+        <label for="dateSelect">기준일</label>
+        <select id="dateSelect" aria-label="기준일 선택"></select>
+        <label for="rangeSelect">추이 범위</label>
+        <select id="rangeSelect" aria-label="추이 범위 선택">
+          <option value="7">최근 7일</option>
+          <option value="30" selected>최근 30일</option>
+          <option value="all">전체</option>
+        </select>
+        <button id="refreshBtn" title="다시 불러오기">새로고침</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="statusBar" class="status-bar" hidden></section>
+
+      <section class="summary-grid" aria-label="요약 카드">
+        <div class="card">
+          <div class="card-label">활성 사용자</div>
+          <div class="card-value" id="kpiUsers">—</div>
+          <div class="card-sub" id="kpiUsersSub">&nbsp;</div>
+        </div>
+        <div class="card">
+          <div class="card-label">총 세션</div>
+          <div class="card-value" id="kpiSessions">—</div>
+          <div class="card-sub" id="kpiSessionsSub">&nbsp;</div>
+        </div>
+        <div class="card">
+          <div class="card-label">총 비용</div>
+          <div class="card-value" id="kpiCost">—</div>
+          <div class="card-sub" id="kpiCostSub">&nbsp;</div>
+        </div>
+        <div class="card">
+          <div class="card-label">입력 / 출력 토큰</div>
+          <div class="card-value small" id="kpiTokens">—</div>
+          <div class="card-sub" id="kpiTokensSub">&nbsp;</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>일별 추이</h2>
+          <span class="panel-sub" id="trendSub">데이터 로딩 중…</span>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="chart-title">일별 총 비용 (USD)</div>
+            <div class="chart-wrap"><canvas id="trendCostChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">일별 총 세션 수</div>
+            <div class="chart-wrap"><canvas id="trendSessionsChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>팀원별 비교 (기준일)</h2>
+          <span class="panel-sub" id="memberSub">&nbsp;</span>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="chart-title">기준일 비용 Top 10</div>
+            <div class="chart-wrap tall"><canvas id="topCostChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">팀원별 모델 사용 분포 (비용 기준)</div>
+            <div class="chart-wrap tall"><canvas id="memberModelChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>모델별 분포 & 캐시 효율 (기준일)</h2>
+          <span class="panel-sub" id="modelSub">&nbsp;</span>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="chart-title">모델별 비용 분포</div>
+            <div class="chart-wrap"><canvas id="modelCostChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">캐시 효율 (Cache Read / Total Input)</div>
+            <div class="chart-wrap"><canvas id="cacheRatioChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>팀원별 상세 (기준일)</h2>
+          <div class="table-controls">
+            <input
+              type="search"
+              id="tableSearch"
+              placeholder="이메일 검색…"
+              aria-label="이메일 검색"
+            />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="memberTable">
+            <thead>
+              <tr>
+                <th data-sort="email">이메일 <span class="arrow"></span></th>
+                <th data-sort="sessions" class="num">세션 <span class="arrow"></span></th>
+                <th data-sort="added" class="num">코드 추가 <span class="arrow"></span></th>
+                <th data-sort="removed" class="num">코드 제거 <span class="arrow"></span></th>
+                <th data-sort="cost" class="num">비용 (USD) <span class="arrow">▼</span></th>
+                <th data-sort="model">주요 모델 <span class="arrow"></span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="tableEmpty" class="table-empty" hidden>일치하는 행이 없습니다.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>데이터 출처: Anthropic Admin API · 빌드: GitHub Actions · 호스팅: GitHub Pages</span>
+      <span id="lastUpdated"></span>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

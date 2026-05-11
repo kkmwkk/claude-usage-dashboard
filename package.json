@@ -1,0 +1,16 @@
+{
+  "name": "claude-usage-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude Code team usage daily dashboard powered by Analytics API + GitHub Actions + GitHub Pages",
+  "scripts": {
+    "collect": "ts-node scripts/collect.ts",
+    "typecheck": "tsc --noEmit",
+    "serve": "npx --yes http-server docs -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}
